@@ -1,0 +1,41 @@
+[KV Cache] num_kvcache_blocks = 301
+[KV Cache] KV 容量 = 77056 tokens
+
+===== bs=1 / graph / 20 decode steps =====
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us     129.981ms        59.66%     129.981ms      90.264us          1440  
+std::enable_if<!(false), void>::type internal::gemvx...         0.00%       0.000us         0.00%       0.000us       0.000us      68.781ms        31.57%      68.781ms      47.110us          1460  
+                                                triton_         0.00%       0.000us         0.00%       0.000us       0.000us       8.546ms         3.92%       8.546ms       1.650us          5180  
+void flash::flash_fwd_splitkv_kernel<Flash_fwd_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us       4.828ms         2.22%       4.828ms       6.705us           720  
+void flash::flash_fwd_splitkv_combine_kernel<Flash_f...         0.00%       0.000us         0.00%       0.000us       0.000us       4.568ms         2.10%       4.568ms       6.344us           720  
+                                  store_kv_cache_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     816.546us         0.37%     816.546us       1.134us           720  
+                         Memcpy DtoD (Device -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us      99.101us         0.05%      99.101us       0.991us           100  
+void at::native::(anonymous namespace)::indexSelectS...         0.00%       0.000us         0.00%       0.000us       0.000us      51.552us         0.02%      51.552us       2.578us            20  
+                         Memcpy HtoD (Pinned -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us      43.816us         0.02%      43.816us       0.365us           120  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      35.808us         0.02%      35.808us       0.895us            40  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us      35.585us         0.02%      35.585us       0.890us            40  
+void at::native::(anonymous namespace)::distribution...         0.00%       0.000us         0.00%       0.000us       0.000us      28.771us         0.01%      28.771us       1.439us            20  
+                         Memcpy DtoH (Device -> Pinned)         0.00%       0.000us         0.00%       0.000us       0.000us      21.152us         0.01%      21.152us       1.058us            20  
+                       Memcpy DtoH (Device -> Pageable)         0.00%       0.000us         0.00%       0.000us       0.000us      20.611us         0.01%      20.611us       1.031us            20  
+                                          memcpy32_post         0.00%       0.000us         0.00%       0.000us       0.000us      18.272us         0.01%      18.272us       0.914us            20  
+                                        cudaMemcpyAsync         1.23%       2.807ms         1.23%       2.807ms      10.798us       0.000us         0.00%       0.000us       0.000us           260  
+                                        cudaEventRecord         0.07%     157.661us         0.07%     157.661us       1.314us       0.000us         0.00%       0.000us       0.000us           120  
+                                         cudaEventQuery         0.12%     274.275us         0.12%     274.275us       2.286us       0.000us         0.00%       0.000us       0.000us           120  
+                                       cudaLaunchKernel         0.38%     871.441us         0.38%     871.441us       7.262us       0.000us         0.00%       0.000us       0.000us           120  
+                                  cudaStreamIsCapturing         0.03%      64.161us         0.03%      64.161us       0.802us       0.000us         0.00%       0.000us       0.000us            80  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 227.372ms
+Self CUDA time total: 217.875ms
+
+
+===== 按类别聚合 =====
+GEMM                               198.76 ms   91.2%
+attention                            9.40 ms    4.3%
+triton-pointwise (compile)           8.55 ms    3.9%
+other : store_kv_cache_kernel        0.82 ms    0.4%
+memcpy                               0.20 ms    0.1%
+elementwise                          0.10 ms    0.0%
+other : void at::native::(anonymous namespace)     0.05 ms    0.0%
+合计                                 217.87 ms

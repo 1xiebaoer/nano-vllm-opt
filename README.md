@@ -83,7 +83,7 @@ elementwise 共 259 个 kernel/步、平均 1.72 µs，已接近启动地板（1
 
 ## 2. N-gram 投机解码
 
-Training-free，无需草稿模型。**可行性先用真实生成轨迹离线评估**（`tools/ngram_probe.py`）：
+Training-free，无需草稿模型。**可行性先用真实生成轨迹离线评估**（`scripts/tools/ngram_probe.py`）：
 
 | 负载 | 最好组合 | 平均接受 | 预期加速 |
 |---|---|---|---|
@@ -247,9 +247,15 @@ bs 扫描（贪心）：bs=1 **2.21x** → bs=8 2.16x → bs=32 1.75x → **bs=1
 
 ## 快速开始
 
+### 环境
+
 ```bash
 pip install -e .
 ```
+
+- Python 3.10–3.12，PyTorch ≥ 2.4，Triton ≥ 3.0，FlashAttention 2
+- 模型：Qwen3-4B（bf16），显存 ≥ 22 GB
+- 设置模型路径：`export MODEL=/path/to/Qwen3-4B`
 
 ```python
 import os
@@ -258,7 +264,7 @@ os.environ["NANOVLLM_W8"] = "1"     # 开启 W8A16 权重量化
 
 from nanovllm import LLM, SamplingParams
 
-llm = LLM("/path/to/Qwen3-4B", enforce_eager=False, tensor_parallel_size=1)
+llm = LLM(os.environ["MODEL"], enforce_eager=False, tensor_parallel_size=1)
 outputs = llm.generate(
     ["介绍一下你自己"],
     SamplingParams(temperature=0.6, max_tokens=256),
@@ -266,12 +272,23 @@ outputs = llm.generate(
 print(outputs[0]["text"])
 ```
 
-基准脚本：
+### 复现各条数据
 
-```bash
-python nanovllm/bench.py --model /path/to/Qwen3-4B --num-seqs 256 --mode mixed
-python tools/ngram_probe.py          # 离线评估某负载的投机可行性
-```
+所有脚本接受 `--model`，也可用 `export MODEL=...` 统一指定。
+
+| README 中的数据 | 命令 |
+|---|---|
+| 901 → 138 ms 最大 token 间隔 | `python scripts/bench_final.py --model $MODEL` |
+| 单流 2.03x（docqa） | `python scripts/bench_spec_multi.py --model $MODEL --n 1` |
+| bs 扫描 1→128 加速曲线 | `python scripts/bench_spec_multi.py --model $MODEL --greedy` |
+| 逐 token 一致性（4/4） | `python scripts/golden_check.py --model $MODEL` |
+| op 级归因 / 87.5% 带宽 | `python scripts/profile_ops.py --bs 1 --eager` |
+| chunk 大小对比 | `python scripts/sweep_chunk.py --model $MODEL` |
+| 离线评估投机可行性 | `python scripts/tools/ngram_probe.py` |
+| W8 显存与吞吐 | `python scripts/bench_w8.py --model $MODEL` |
+| W8 的 PPL 退化 | `python scripts/ppl_w8.py --model $MODEL` |
+
+> `golden_check.py` 默认读取仓库内的 `data/baseline_v2.json`（含 translate / docqa / summary / chat 四类基线 token 序列），无需外部文件。
 
 ---
 
@@ -290,7 +307,17 @@ nanovllm/
 │   ├── w8a8.py             #   int8 张量核 GEMM（实验性）
 │   └── attention.py        #   decode 分支支持 seqlen_q > 1
 └── models/qwen3.py
-tools/                      # 可行性评估与诊断脚本
+
+scripts/                    # 实验与基准脚本
+├── bench_final.py          #   调度器：吞吐 / 步延迟 / 最大 token 间隔
+├── bench_spec_multi.py     #   投机：单流 + bs 扫描 + 逐 token 比对
+├── golden_check.py         #   正确性：对 data/baseline_v2.json 逐 token 校验
+├── profile_ops.py          #   op 级归因（step / op / roofline）
+├── bench_w8.py             #   W8A16 显存与吞吐
+├── sweep_chunk.py          #   chunk 大小对比
+└── tools/                  #   可行性评估、校准、PPL
+data/                       # 基线 token 序列与长 prompt（可复现验证用）
+logs/                       # profiler 原始输出
 docs/optimization-notes.md  # 完整实验记录（含失败与被推翻的预测）
 ```
 

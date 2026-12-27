@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.expanduser("~/nano-vllm/my-vllm"))
 from transformers import AutoTokenizer
 from nanovllm import LLM
 from nanovllm.utils.context import set_context, reset_context
+from nanovllm.layers.w8a8 import w8a8_linear
 
 MODEL = "/data/Qwen3-4B/"
 
@@ -26,21 +27,24 @@ TEXTS = [
 
 
 def logits_of(llm, ids):
-    """ids: [1, n] -> logits [n, vocab]（一次 prefill 算完）"""
+    """ids: 一维 [n] -> logits [n, vocab]（绕开 lm_head 的 prefill gather）"""
+    import torch.nn.functional as F
     mr = llm.model_runner
     n = ids.size(0)
     positions = torch.arange(n, dtype=torch.int64, device=ids.device)
-
     cu = torch.tensor([0, n], dtype=torch.int32, device=ids.device)
     slot = torch.arange(n, dtype=torch.int64, device=ids.device)
 
     set_context(True, cu, cu, n, n, slot, None, None)
     try:
-        hidden = mr.model(ids, positions)
-        logits = mr.model.compute_logits(hidden)
+        with torch.inference_mode():
+            hidden = mr.model(ids, positions)
+            head = mr.model.lm_head
+            if hasattr(head, "qweight"):
+                return w8a8_linear(hidden, head.qweight, head.scale, inv_s=None)
+            return F.linear(hidden, head.weight)
     finally:
         reset_context()
-    return logits
 
 
 def main():
@@ -52,11 +56,11 @@ def main():
         ids = tok(text, return_tensors="pt").input_ids.cuda()
         n = ids.size(1)
 
-        with torch.inference_mode():
-            logits = logits_of(llm, ids[0])                 # [n, vocab]
+        logits = logits_of(llm, ids[0])
+        print(f"  text{i}: logits={tuple(logits.shape)}", flush=True)
 
-        lp = torch.log_softmax(logits[:-1].float(), dim=-1)      # 预测第 2..n 个 token
-        tgt = ids[0, 1:]                                          # 目标
+        lp = torch.log_softmax(logits[:-1].float(), dim=-1)
+        tgt = ids[0, 1:]
         nll = -lp[torch.arange(len(tgt), device=tgt.device), tgt].mean().item()
 
         p = math.exp(nll)

@@ -1,0 +1,42 @@
+[KV Cache] num_kvcache_blocks = 301
+[KV Cache] KV 容量 = 77056 tokens
+
+===== bs=32 / eager / 10 decode steps =====
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+void cutlass::Kernel2<cutlass_80_tensorop_bf16_s1681...         0.00%       0.000us         0.00%       0.000us       0.000us      79.355ms        62.01%      79.355ms     108.706us           730  
+void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_...         0.00%       0.000us         0.00%       0.000us       0.000us      23.807ms        18.60%      23.807ms      66.131us           360  
+ampere_bf16_s16816gemm_bf16_64x64_ldg8_f2f_stages_64...         0.00%       0.000us         0.00%       0.000us       0.000us      11.398ms         8.91%      11.398ms      31.660us           360  
+void flash::flash_fwd_splitkv_kernel<Flash_fwd_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us       6.054ms         4.73%       6.054ms      16.815us           360  
+                                                triton_         0.00%       0.000us         0.00%       0.000us       0.000us       5.578ms         4.36%       5.578ms       2.154us          2590  
+void cublasLt::splitKreduce_kernel<32, 16, int, __nv...         0.00%       0.000us         0.00%       0.000us       0.000us       1.061ms         0.83%       1.061ms       1.474us           720  
+                                  store_kv_cache_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     483.337us         0.38%     483.337us       1.343us           360  
+                                        Memset (Device)         0.00%       0.000us         0.00%       0.000us       0.000us     146.723us         0.11%     146.723us       0.408us           360  
+void at::native::(anonymous namespace)::indexSelectL...         0.00%       0.000us         0.00%       0.000us       0.000us      23.328us         0.02%      23.328us       2.333us            10  
+                         Memcpy HtoD (Pinned -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us      22.110us         0.02%      22.110us       0.368us            60  
+void at::native::(anonymous namespace)::distribution...         0.00%       0.000us         0.00%       0.000us       0.000us      16.833us         0.01%      16.833us       1.683us            10  
+                       Memcpy DtoH (Device -> Pageable)         0.00%       0.000us         0.00%       0.000us       0.000us      11.008us         0.01%      11.008us       1.101us            10  
+                         Memcpy DtoH (Device -> Pinned)         0.00%       0.000us         0.00%       0.000us       0.000us      10.592us         0.01%      10.592us       1.059us            10  
+                                        cudaMemcpyAsync         1.84%       1.017ms         1.84%       1.017ms      12.707us       0.000us         0.00%       0.000us       0.000us            80  
+                                        cudaEventRecord         0.15%      80.825us         0.15%      80.825us       1.347us       0.000us         0.00%       0.000us       0.000us            60  
+                                         cudaEventQuery         0.27%     147.008us         0.27%     147.008us       2.450us       0.000us         0.00%       0.000us       0.000us            60  
+                                       cudaLaunchKernel        17.11%       9.469ms        17.11%       9.469ms       6.486us       0.000us         0.00%       0.000us       0.000us          1460  
+                                         cuLaunchKernel        56.04%      31.008ms        56.04%      31.008ms       7.675us       0.000us         0.00%       0.000us       0.000us          4040  
+                                 cudaDeviceGetAttribute         1.86%       1.028ms         1.86%       1.028ms       0.474us       0.000us         0.00%       0.000us       0.000us          2170  
+                                   cudaFuncSetAttribute         1.30%     720.520us         1.30%     720.520us       2.001us       0.000us         0.00%       0.000us       0.000us           360  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 55.330ms
+Self CUDA time total: 127.967ms
+
+
+===== 按类别聚合 =====
+GEMM                               114.56 ms   89.5%
+attention                            6.05 ms    4.7%
+triton-pointwise (compile)           5.58 ms    4.4%
+reduce                               1.06 ms    0.8%
+other : store_kv_cache_kernel        0.48 ms    0.4%
+memcpy                               0.19 ms    0.1%
+other : void at::native::(anonymous namespace)     0.02 ms    0.0%
+elementwise                          0.02 ms    0.0%
+合计                                 127.97 ms

@@ -22,8 +22,11 @@ env/
 # Experiment outputs
 results/
 *.log
+
+# Config / result JSON, but keep the golden baselines under data/
 *.json
 !package.json
+!data/*.json
 
 # Model weights / dumps
 *.safetensors
