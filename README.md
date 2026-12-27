@@ -323,6 +323,18 @@ docs/optimization-notes.md  # 完整实验记录（含失败与被推翻的预�
 
 ---
 
+## 向上游的贡献
+
+本仓库的部分修复已回馈上游，作为独立 PR 提交：
+
+**[GeeeekExplorer/nano-vllm#285](https://github.com/GeeeekExplorer/nano-vllm/pull/285)** — *fix: allocate missing blocks for chunked prefill requests*
+
+修复 Chunked Prefill 的块分配缺陷：旧请求已有 `block_table` 会被跳过 `can_allocate`，切片跨 block 边界后所需物理块数超出，`slot_mapping` 越界写触发 CUDA illegal memory access。该问题仅在「请求长度超过 `max_num_batched_tokens` 且跨 256 边界」时可触发——原版没有 chunking，因此不可达。修复方式是在预填重入路径按 `end_pos` 重算所需块数并增量分配。
+
+> 本仓库是一个独立仓库而非该 PR 的 fork：PR 只包含上述 12 行修复（head 分支为 fork 的 `main`），而这里保留完整的优化分支，两者互不干扰。
+
+---
+
 ## 说明
 
 本仓库是 [nano-vllm](https://github.com/GeeeekExplorer/nano-vllm) 的 fork，原始版权归 © 2025 Xingkai Yu，依 MIT 协议使用。修改部分见 [NOTICE](./NOTICE)。
