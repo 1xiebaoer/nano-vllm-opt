@@ -1,0 +1,34 @@
+NOTICE
+======
+
+This project is a fork of nano-vllm:
+  https://github.com/GeeeekExplorer/nano-vllm
+  Copyright (c) 2025 Xingkai Yu
+  Licensed under the MIT License (see LICENSE).
+
+Modifications Copyright (c) 2026 Zhang Jizheng, also under the MIT License.
+
+Summary of modifications:
+
+1. Scheduler (nanovllm/engine/scheduler.py)
+   - Decode-priority scheduling with token-budget-driven chunked prefill
+   - Per-step prefill cap (max_prefill_chunk)
+   - Slice rotation back to queue tail
+   - Fix: duplicate requeue causing repeated scheduling of the same request
+
+2. Speculative decoding (new)
+   - nanovllm/engine/ngram_drafter.py   incremental n-gram index (CPU)
+   - nanovllm/engine/spec_sampler.py     greedy + unbiased (temperature) verification
+   - nanovllm/engine/model_runner.py     per-batch-size CUDA graphs incl. q_len = k+1
+   - nanovllm/layers/attention.py        decode branch supports seqlen_q > 1
+   - nanovllm/engine/block_manager.py    append k+1 tokens across block boundaries
+   - Four-layer adaptive admission gate (mixed batch / concurrency / context budget / EMA)
+
+3. Weight quantization (new)
+   - nanovllm/layers/w8a16.py   per-output-channel RTN + Triton fused dequant GEMM
+   - nanovllm/layers/w8a8.py    int8 tensor-core GEMM (experimental)
+
+4. Tooling (new)
+   - tools/  feasibility probing, activation dumps, PPL evaluation
+
+Upstream files retain their original structure and comments where unmodified.
